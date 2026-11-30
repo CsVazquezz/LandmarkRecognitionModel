@@ -11,7 +11,7 @@ from src import data
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("images", nargs="+")
-    p.add_argument("--model", default="outputs/deep_aug_drop_200/model.keras")
+    p.add_argument("--model", default="outputs/effnet_head/model.keras")
     args = p.parse_args()
 
     model = keras.models.load_model(args.model)
