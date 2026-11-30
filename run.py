@@ -1,6 +1,7 @@
 # Train and evaluate one model
 #   python run.py --name baseline
 #   python run.py --name deep_aug_drop_200 --deep --lr 3e-4 --bn-momentum 0.9 --patience 10 --augment --dropout 0.5
+#   python run.py --name effnet --efficientnet
 # Saves outputs/<name>/: model.keras, history.csv, curves.png, scores.csv
 # and adds one row to outputs/results.md
 import argparse
@@ -17,7 +18,7 @@ import matplotlib.pyplot as plt
 
 from src import data
 from src.metrics import gap
-from src.models import small_cnn
+from src.models import efficientnet, small_cnn
 
 OUT = Path(__file__).resolve().parent / "outputs"
 
@@ -44,6 +45,7 @@ def main():
     p.add_argument("--patience", type=int, default=5)
     p.add_argument("--deep", action="store_true")
     p.add_argument("--bn-momentum", type=float, default=0.99)
+    p.add_argument("--efficientnet", action="store_true")
     args = p.parse_args()
     out = OUT / args.name
     out.mkdir(parents=True, exist_ok=True)
@@ -52,8 +54,11 @@ def main():
     train, val = data.load("train", shuffle=True), data.load("val")
     n_classes = len(data.classes())
 
-    model = small_cnn(n_classes, args.augment, args.dropout, args.l2,
-                      args.deep, args.bn_momentum)
+    if args.efficientnet:
+        model = efficientnet(n_classes, args.augment, args.dropout, args.l2)
+    else:
+        model = small_cnn(n_classes, args.augment, args.dropout, args.l2,
+                          args.deep, args.bn_momentum)
     model.compile(optimizer=keras.optimizers.Adam(args.lr),
                   loss="sparse_categorical_crossentropy",
                   metrics=["accuracy", keras.metrics.SparseTopKCategoricalAccuracy(5, name="top5")])
