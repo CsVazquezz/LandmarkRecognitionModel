@@ -73,3 +73,23 @@ def small_cnn(n_classes, augment=False, dropout=0.0, l2=0.0, deep=False, bn_mome
         model.add(layers.Dropout(dropout))
     model.add(layers.Dense(n_classes, activation="softmax", kernel_regularizer=reg))
     return model
+
+
+# EfficientNetB0 pretrained on ImageNet, without its 1000-class output layer.
+# Frozen: it keeps what it learned on ImageNet, only the new output layer is trained.
+def efficientnet(n_classes, augment=False, dropout=0.0, l2=0.0):
+    reg = regularizers.l2(l2) if l2 else None
+    base = keras.applications.EfficientNetB0(include_top=False, weights="imagenet")
+    base.trainable = False
+
+    model = keras.Sequential(name="efficientnet_b0")
+    model.add(keras.Input(shape=(224, 224, 3)))
+    if augment:
+        model.add(augmentation())
+    model.add(base)                         # rescales by itself: expects pixels 0-255, no Rescaling here
+    model.add(layers.GlobalAveragePooling2D())   # 7x7x1280 -> 1280
+    if dropout:
+        model.add(layers.Dropout(dropout))
+    model.add(layers.Dense(n_classes, activation="softmax", kernel_regularizer=reg))
+    return model
+
